@@ -1,0 +1,15 @@
+// All sounds are made here, live. No sound files.
+let c=null,on=true,out,noise,run,runG,runF,glug;
+const wake=()=>{if(c){if(c.state==='suspended'&&on)c.resume();return}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;c=new A();out=c.createGain();out.gain.value=.8;const k=c.createDynamicsCompressor();out.connect(k);k.connect(c.destination);noise=c.createBuffer(1,c.sampleRate*2,c.sampleRate);const d=noise.getChannelData(0);let b=0;for(let i=0;i<d.length;i++){b=.96*b+.04*(Math.random()*2-1);d[i]=b*5+(Math.random()*2-1)*.12}
+ run=c.createBufferSource();run.buffer=noise;run.loop=true;runF=c.createBiquadFilter();runF.type='bandpass';runF.frequency.value=700;runF.Q.value=.8;runG=c.createGain();runG.gain.value=0;run.connect(runF).connect(runG).connect(out);run.start()};
+const live=()=>c&&on;
+const hit=(f,len,v,type='sine',f2=f)=>{if(!live())return;const t=c.currentTime,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f2),t+len);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+len);o.connect(g).connect(out);o.start(t);o.stop(t+len+.02)};
+const hiss=(f,len,v,q=1,f2=f,at=.004)=>{if(!live())return;const t=c.currentTime,s=c.createBufferSource(),b=c.createBiquadFilter(),g=c.createGain();s.buffer=noise;b.type='bandpass';b.Q.value=q;b.frequency.setValueAtTime(f,t);b.frequency.exponentialRampToValueAtTime(f2,t+len);g.gain.setValueAtTime(.0008,t);g.gain.exponentialRampToValueAtTime(v,t+at);g.gain.exponentialRampToValueAtTime(.0008,t+len);s.connect(b).connect(g).connect(out);s.start(t,Math.random());s.stop(t+len+.02)};
+let last=0,n=0;
+export const sound={wake,toggle(){on=!on;if(c)on?c.resume():c.suspend();else if(on)wake();return on},
+ tick(){const t=performance.now();if(t-last<28)return;last=t;n=(n+1)%5;hit(1500+n*90,.035,.10,'triangle',900);hiss(3200,.02,.12,2)},
+ clack(up){hit(up?420:330,.07,.28,'triangle',up?250:180);hiss(1900,.045,.4,3)},
+ grab(){hit(240,.09,.22,'sine',340);hiss(900,.05,.2,2)},thunk(){hit(150,.16,.5,'sine',70);hiss(500,.08,.45,1.2)},tap(){hit(900,.05,.12,'triangle',700)},
+ flush(){hiss(500,2.6,.8,.7,1500,.25);hiss(1800,1.6,.25,.6,600,.1)},plop(){hit(240,.16,.5,'sine',760);hiss(900,.25,.3,1)},
+ quack(){if(!live())return;for(const w of[.16,.36]){const t=c.currentTime+w,o=c.createOscillator(),b=c.createBiquadFilter(),g=c.createGain();o.type='sawtooth';o.frequency.setValueAtTime(330,t);o.frequency.exponentialRampToValueAtTime(230,t+.13);b.type='bandpass';b.frequency.setValueAtTime(1500,t);b.frequency.exponentialRampToValueAtTime(900,t+.13);b.Q.value=4;g.gain.setValueAtTime(.0008,t);g.gain.exponentialRampToValueAtTime(.35,t+.015);g.gain.exponentialRampToValueAtTime(.0008,t+.14);o.connect(b).connect(g).connect(out);o.start(t);o.stop(t+.16)}},
+ stream(flow,move,held){if(!live())return;const t=c.currentTime,w=flow*.5+(held?move*.10:0);runG.gain.setTargetAtTime(w*(.75+.25*Math.sin(t*9)*Math.sin(t*23)),t,.06);runF.frequency.setTargetAtTime(420+flow*500+move*500+90*Math.sin(t*13),t,.05)}};

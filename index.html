@@ -1,1 +1,42 @@
-<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Move the bathroom</title><meta http-equiv="refresh" content="0;url=bathroom/"><a href="bathroom/">Move the bathroom</a></html>
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Grab a pipe</title>
+<meta name="description" content="Pull the drains of a house anywhere you like. The water has to keep up.">
+<meta property="og:title" content="Grab a pipe"><meta property="og:description" content="Pull the drains of a house anywhere you like. The water has to keep up."><meta property="og:image" content="https://eys-55.github.io/moving-pipes/share.jpg"><meta name="theme-color" content="#1546c8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Archivo:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--blue:#1546c8;--yel:#ffcf33;--ink:#0a1c52}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}body{margin:0;background:var(--blue);color:#fff;font:16px/1.45 Archivo,Helvetica,Arial,sans-serif;overflow:hidden;display:flex;flex-direction:column;height:100svh;overscroll-behavior:none}
+#stage{position:relative;flex:1;min-height:0;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#stage.held{cursor:grabbing}#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+h1{font-weight:800;font-stretch:112%;font-size:clamp(30px,5vw,52px);line-height:1;margin:0}
+header{position:absolute;left:max(16px,3vw);top:max(16px,env(safe-area-inset-top));right:120px;pointer-events:none;z-index:2;transition:opacity .4s}header p{margin:6px 0 0;max-width:22ch}
+.held header{opacity:.25}header p{transition:opacity .4s}.known header p{opacity:0}
+#top{position:absolute;right:max(12px,3vw);top:max(12px,env(safe-area-inset-top));z-index:3;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.tag{position:absolute;left:0;top:0;font-weight:600;font-size:13px;line-height:1.2;white-space:nowrap;pointer-events:none;background:#fff;color:var(--ink);padding:3px 8px;border-radius:3px;z-index:1;opacity:0;transition:opacity .25s}
+#panel{background:#fff;color:var(--ink);padding:14px max(16px,3vw) max(14px,env(safe-area-inset-bottom))}
+#panel>div{max-width:1100px;margin:auto;display:grid;gap:12px}
+#say{margin:0;font-weight:600;min-height:2.9em;display:flex;align-items:center;text-wrap:pretty}
+#nums{display:flex;gap:24px;font-size:14px;line-height:1.25}#nums b{display:block;font-size:26px;font-weight:800;font-stretch:112%;line-height:1.05;font-variant-numeric:tabular-nums}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{font:600 16px/1.1 Archivo,Helvetica,Arial,sans-serif;min-height:46px;padding:0 14px;border-radius:4px;border:2px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer;touch-action:manipulation}
+button.go{background:var(--yel)}button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}#top button{min-height:44px;border-color:#fff;background:var(--blue);color:#fff;font-size:14px}
+@media(min-width:760px){#panel>div{grid-template-columns:1fr auto auto;align-items:center;gap:32px}.row{grid-template-columns:repeat(4,auto)}#say{min-height:0;max-width:44ch}}
+@media(min-width:760px) and (max-width:1500px){.row{grid-template-columns:1fr 1fr}}
+dialog{border:0;border-radius:6px;background:#fff;color:var(--ink);max-width:min(640px,calc(100vw - 32px));max-height:84svh;padding:24px;overscroll-behavior:contain}dialog::backdrop{background:#0a1c52cc}dialog h2{margin:0 0 10px;font-size:26px;font-weight:800;font-stretch:112%;line-height:1.1}dialog li{margin:8px 0}dialog ul{padding-left:20px}dialog a{color:inherit}
+</style></head><body>
+<div id="stage"><header><h1>Grab a pipe</h1><p>Pull it anywhere. The water has to keep up.</p></header><div id="top"><button id="bsound" aria-pressed="true">Sound on</button><button id="binfo">How real is it?</button></div></div>
+<div id="panel"><div><p id="say" aria-live="polite">Building the house…</p>
+<div id="nums"><div><b id="n1">0 m</b>of main drain</div><div><b id="n2">0 m</b><span id="n2t">more before it hits the floor</span></div></div>
+<div class="row"><button class="go" id="bflush">Flush a duck</button><button id="bmove">Move the bathroom</button><button id="bview">Look from the side</button><button id="breset">Start again</button></div></div></div>
+<dialog id="info"><h2>How real is it?</h2>
+<p>The water is worked out live, many times a second, in small slices along every pipe. Each slice only knows its height, how full it is and what its neighbours are doing. Nobody told it to pool in a dip.</p>
+<ul><li><b>The fall is real.</b> Every drain keeps the 1 in 60 fall that a 100 mm drain normally needs in Australia. Small pipes really need more, 1 in 40. <a href="https://archidocky.com/nz/standards/asnzs-3500-2">Summary of AS/NZS 3500.2</a></li>
+<li><b>The bends are real.</b> Drains turn in 45° steps, and side drains join the main one at 45°, in the direction of the flow. <a href="https://www.wa.gov.au/media/54218/download">WA plumbing regulator</a></li>
+<li><b>Pipes and flushes are drawn about twice as big as life</b>, so you can see inside. That also makes the water a little quicker.</li>
+<li><b>It leaves things out.</b> There are no air vents, inspection openings or footings here, and a real slab has to be scanned and cut. A licensed plumber decides the real route.</li>
+<li><b>Toilets and kitchens:</b> a toilet can’t open straight into a kitchen unless there’s an airlock, hallway or other room between them, or an exhaust fan. <a href="https://ncc.abcb.gov.au/editions/ncc-2022/adopted/housing-provisions/10-health-and-amenity/part-106-ventilation">National Construction Code 2022, Part 10.6</a></li>
+<li><b>Please don’t flush ducks.</b></li></ul><button id="bclose">Back to the pipes</button></dialog>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<script type="module" src="toy.js"></script></body></html>
