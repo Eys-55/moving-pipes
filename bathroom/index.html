@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Move the bathroom</title>
+<meta name="claude:search" content="An interactive 3D cutaway of a single-storey Australian house that shows its plumbing. Drag the bathroom away from the kitchen and every drain, vent, hot and cold pipe re-routes live. Flush the toilet, run a hot shower, lay the drain flat or block the vent to see what breaks. White model house on cobalt blue with red earth and yellow drains.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,600;112,800&family=Archivo:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--blue:#1546c8;--deep:#0d2f94;--yel:#ffcf33;--ink:#0a1c52}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--blue);color:#fff;font:16px/1.55 Archivo,Helvetica,Arial,sans-serif;overflow-x:clip}
+h1,h2{font-weight:800;font-stretch:112%;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(24px,3vw,34px)}
+#stage{position:relative;height:min(66svh,680px);min-height:360px;overflow:hidden;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+header{position:absolute;left:max(16px,4vw);right:16px;top:18px;pointer-events:none;z-index:2}
+header p{margin:6px 0 0;max-width:34ch}
+.tag{position:absolute;left:0;top:0;font-weight:600;font-size:13px;line-height:1.2;white-space:nowrap;pointer-events:none;background:#fff;color:var(--ink);padding:3px 8px;border-radius:3px;z-index:1;transition:opacity .25s}
+header{transition:opacity .3s}.near header{opacity:0}@media(max-width:620px){#stage{height:56svh}}
+#wait{position:absolute;inset:auto 0 45% 0;text-align:center}
+#panel{background:#fff;color:var(--ink);padding:18px max(16px,4vw) 22px}
+#panel>div{max-width:1100px;margin:auto}
+label{font-weight:600;display:flex;justify-content:space-between;gap:12px}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--blue);cursor:ew-resize}
+#nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:14px 0 4px}
+#nums b{display:block;font-size:clamp(24px,3.6vw,38px);font-weight:800;font-stretch:112%;line-height:1.05;font-variant-numeric:tabular-nums}
+#nums span{font-size:14px;line-height:1.3;display:block;margin-top:3px}
+@media(max-width:640px){#nums{grid-template-columns:1fr 1fr}}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 16px/1 Archivo,Helvetica,Arial,sans-serif;min-height:44px;padding:0 16px;border-radius:4px;border:2px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer}
+button.go{background:var(--yel)}button[aria-pressed=true]{background:var(--ink);color:#fff}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+#say{min-height:3.1em;margin:14px 0 0;max-width:66ch}
+section{padding:clamp(32px,5vw,64px) max(16px,4vw)}section>div{max-width:1100px;margin:auto}
+#why{background:#b4502c}
+#why ol{list-style:none;padding:0;margin:26px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px 36px}
+#why li b{display:block;font-size:20px;line-height:1.2;margin-bottom:6px}#why p{margin:0;max-width:60ch}
+#src{background:var(--deep)}#src p{max-width:70ch}#src ul{padding-left:20px;max-width:75ch}#src li{margin:6px 0}a{color:inherit}
+/* film mode, used to record the video */
+.film{overflow:hidden}.film #stage{position:fixed;inset:0;height:100%}.film #stage canvas{top:276px;height:calc(100% - 276px)}.film header,.film #panel,.film section{display:none}
+#cap,#num{display:none}.film #cap{display:block;position:absolute;left:40px;right:40px;top:74px;font-weight:800;font-stretch:112%;font-size:41px;line-height:1.1;text-wrap:balance;z-index:3}
+.film #num{display:block;position:absolute;left:40px;bottom:52px;z-index:3;font-weight:800;font-stretch:112%;font-size:78px;line-height:1;color:var(--yel);font-variant-numeric:tabular-nums}
+.film #num small{display:block;font-size:23px;line-height:1.25;color:#fff;margin-top:6px;font-stretch:100%;font-weight:600}
+.film .tag{transition:none;font-size:17px;padding:5px 11px}
+</style></head><body>
+<div id="stage"><header><h1>Move the bathroom</h1><p>Drag it away from the kitchen and watch every pipe follow.</p></header><p id="wait">Building the house…</p><div id="cap"></div><div id="num"></div></div>
+<div id="panel"><div>
+<label for="slide"><span>Next to the kitchen</span><span>Far side of the house</span></label>
+<input id="slide" type="range" min="0" max="1" step="0.001" value="0" aria-label="Bathroom position">
+<div class="row"><button class="go" id="bmove">Move it for me</button><button id="bflush">Flush</button><button id="bhot">Run a hot shower</button><button id="bflat" aria-pressed="false">Lay the drain flat</button><button id="bvent" aria-pressed="false">Block the vent</button><button id="bview">Look at the water trap</button></div>
+<p id="say" aria-live="polite">Drag the bathroom, or drag the background to turn the house.</p>
+<div id="nums"><div><b id="n1">0 m</b><span>new trench cut through the concrete</span></div><div><b id="n2"></b><span>the drain must drop on its way out</span></div><div><b id="n3"></b><span>of cold water runs before the shower gets hot</span></div><div><b id="n4"></b><span>waiting for that hot water</span></div></div>
+</div></div>
+<section id="why"><div><h2>Why it’s never “just” moving a bathroom</h2><ol>
+<li><b>Your toilet has no pump</b><p>Waste leaves the house by gravity. A 100 mm toilet drain normally has to fall at least 1 mm for every 60 mm it runs.</p></li>
+<li><b>The pipe climbs towards your floor</b><p>The sewer’s depth is fixed. So the further away the bathroom is, the higher its end of the drain has to sit. Seven metres costs about 12 cm, so most houses can take it. The hard part is cutting the concrete.</p></li>
+<li><b>A cup of water keeps the smell out</b><p>Every fixture has a bend that stays full of water. That water is what stands between the room and the sewer.</p></li>
+<li><b>Drains need to breathe</b><p>A flush pulls air behind it. The vent on the roof lets that air in. Block it, and a flush can suck the water out of the bends.</p></li>
+<li><b>Hot water has to walk there</b><p>The pipe is full of water that has gone cold. A longer pipe means more cold water down the drain before every shower.</p></li>
+<li><b>You’re right about the kitchen</b><p>Australia’s building code says a toilet can’t open straight into a kitchen or pantry, unless there’s a hallway or airlock between them or an exhaust fan.</p></li>
+</ol></div></section>
+<section id="src"><div><h2>What’s real and what’s simplified</h2>
+<p>This is a made-up house for learning, not a plan to build from. The drain’s fall is drawn at its true 1 in 60. Pipes are drawn thicker than life, and water moves faster. The hot water figures are estimates, for a pipe 15 mm wide inside and a shower running at 9 litres a minute. In a real house, a licensed plumber decides the route, and it may go around the outside instead of through the slab.</p>
+<ul><li>Pipe sizes, falls and vents: <a href="https://archidocky.com/nz/standards/asnzs-3500-2">summary of AS/NZS 3500.2:2025</a> and <a href="https://buildmagazine.org.nz/assets/PDF/Build-169-33-Design-Right-Designing-A-Domestic-Plumbing-System.pdf">Build magazine</a></li>
+<li>Toilets and kitchens: <a href="https://ncc.abcb.gov.au/editions/ncc-2022/adopted/housing-provisions/10-health-and-amenity/part-106-ventilation">National Construction Code 2022, Part 10.6</a></li>
+<li>How a trap loses its water: <a href="https://www.thisoldhouse.com/plumbing/how-a-trap-can-lose-water">This Old House</a></li>
+<li>Slope and how far waste travels: <a href="https://www.contractormag.com/piping/article/20878612/slope-toilet-paper-critical-to-drainline-carry">Contractor magazine on the PERC study</a>, which tested 1% and 2% slopes in long commercial-style pipe</li>
+<li>Cutting the slab to move a toilet: <a href="https://www.hillsplumbingandgas.com.au/questions/can-i-move-the-toilet-in-bathroom-renovation/">Hills Plumbing and Gas</a></li></ul></div></section>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const $=i=>document.getElementById(i),stage=$('stage'),FILM=location.hash==='#film';if(FILM)document.body.classList.add('film');
+const V=(x,y,z)=>new T.Vector3(x,y,z),mix=(a,b,k)=>a+(b-a)*k,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)};
+const R=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:FILM});R.setPixelRatio(FILM?devicePixelRatio:Math.min(2,devicePixelRatio));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.02;stage.prepend(R.domElement);
+const S=new T.Scene(),W=new T.Group();W.position.set(-7,0,-3);S.add(W);S.environment=new T.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture;S.environmentIntensity=.55;
+const sun=new T.DirectionalLight('#fff3dc',2.6);sun.position.set(-7,13,11);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-12,right:12,top:10,bottom:-10,near:1,far:40});sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;S.add(sun);S.add(new T.HemisphereLight('#cfe0ff','#b86a44',.55));
+const cam=new T.PerspectiveCamera(30,1,.1,200);
+// ---- small building helpers
+const M=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.75,...o}),m={wall:M('#f4f3ef'),cap:M('#c9d6f5'),white:M('#ffffff',{roughness:.18}),wood:M('#c98d55',{roughness:.6}),dark:M('#23305e',{roughness:.5}),chrome:M('#e8ecf4',{metalness:1,roughness:.16}),cloth:M('#3d6ff0',{roughness:.95}),linen:M('#f7efe2',{roughness:.95}),sun:M('#ffcf33',{roughness:.7}),leaf:M('#3f8a4c',{roughness:.9}),pot:M('#d9653b')};
+const add=(p,g,mt,x,y,z,sh=1)=>{const o=new T.Mesh(g,mt);o.position.set(x,y,z);o.castShadow=!!sh;o.receiveShadow=true;p.add(o);return o};
+const box=(p,w,h,d,mt,x,y,z,r=0)=>add(p,r?new RoundedBoxGeometry(w,h,d,3,r):new T.BoxGeometry(w,h,d),mt,x,y+h/2,z);
+const cyl=(p,r,h,mt,x,y,z,r2=r)=>add(p,new T.CylinderGeometry(r2,r,h,28),mt,x,y+h/2,z);
+// ---- the house: x runs 0 to 14, the strip of rooms we look into is z 2.4 to 6
+const LX=14,Z0=2.4,Z1=6,A=4.2,BW=2.6,B=11.2,H=2.6,ZM=4.4,YO=-.86;
+const floors=[],floor=(p,w,d,c,x,z,y=0)=>{const o=add(p,new T.BoxGeometry(w,.03,d),new T.MeshStandardMaterial({color:c,roughness:.7,transparent:true}),x,y+.015,z,0);o.renderOrder=3;floors.push(o);return o};
+const tile=(c1,c2,n,plank)=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle=c1;g.fillRect(0,0,256,256);g.fillStyle=c2;const k=256/n;if(plank)for(let i=0;i<n;i++){g.globalAlpha=.25+.5*((i*7)%5)/5;g.fillRect(0,i*k,256,k-2);g.globalAlpha=1;g.fillRect((i*97)%256,i*k,2,k)}else for(let i=0;i<n;i++){g.fillRect(i*k,0,2,256);g.fillRect(0,i*k,256,2)}const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t};
+const fk=floor(W,A,Z1-Z0,'#fff',A/2,(Z0+Z1)/2);fk.material.map=tile('#d9ab78','#bd8650',8,1);fk.material.map.repeat.set(3,2.4);
+const fb=floor(W,LX-A,Z1-Z0,'#fff',(A+LX)/2,(Z0+Z1)/2);fb.material.map=tile('#eadfce','#d9c8ae',8,1);fb.material.map.repeat.set(6,2.4);
+const fl=floor(W,LX,Z0,'#fff',LX/2,Z0/2);fl.material.map=tile('#eadfce','#d9c8ae',8,1);fl.material.map.repeat.set(8,1.6);
+const slab=add(W,new T.BoxGeometry(LX+.3,.14,Z1+.3),new T.MeshStandardMaterial({color:'#dfe6f5',transparent:true,opacity:.95,roughness:.9}),LX/2,-.075,Z1/2,0);slab.renderOrder=2;
+const wall=(p,w,h,d,x,z)=>{box(p,w,h,d,m.wall,x,.0,z);box(p,w+.004,.03,d+.004,m.cap,x,h,z)};
+wall(W,LX+.2,H,.12,LX/2,0);wall(W,.12,H,Z1,0,Z1/2);wall(W,.12,H,Z1,LX,Z1/2);wall(W,.1,H,Z1-Z0,A-.05,(Z0+Z1)/2);
+for(const[x,w]of[[1.95,3.9],[8.9,8.2]])wall(W,w,H,.1,x,Z0);
+// kitchen
+{const k=new T.Group();W.add(k);box(k,2.9,.86,.6,m.wall,1.75,0,2.78,.02);box(k,2.96,.05,.66,m.wood,1.75,.86,2.79);for(let i=0;i<4;i++)box(k,.66,.7,.02,m.white,.68+i*.71,.1,3.09,.008);
+box(k,.72,.02,.42,m.chrome,2.2,.905,2.8);box(k,.58,.012,.3,m.dark,2.2,.915,2.8);cyl(k,.018,.32,m.chrome,2.2,.9,2.56);box(k,.03,.03,.2,m.chrome,2.2,1.2,2.65);
+box(k,.6,.015,.48,m.dark,1,.912,2.78);for(const[a,b]of[[-.14,-.11],[.14,-.11],[-.14,.11],[.14,.11]])cyl(k,.085,.006,M('#5b6da8'),1+a,.927,2.78+b);box(k,.7,.45,.42,m.white,1,1.75,2.66,.02);
+box(k,.72,1.85,.68,m.white,3.66,0,2.84,.03);cyl(k,.014,.7,m.chrome,3.4,.75,3.2);
+box(k,1.7,.88,.62,m.wall,2,0,4.75,.02);box(k,1.9,.05,.78,m.wood,2,.88,4.75);cyl(k,.13,.09,m.sun,1.6,.93,4.75,.17);for(const x of[1.5,2.4]){cyl(k,.17,.05,m.wood,x,.6,5.45);cyl(k,.025,.6,m.dark,x,0,5.45)}}
+// rooms the bathroom slides past: each thing steps 2.6 m aside when it goes by
+const items=[],item=(x,hw,f)=>{const g=new T.Group();W.add(g);f(g);items.push({g,x,hw})};
+item(8.1,.9,g=>{box(g,1.6,.28,2.05,m.wood,0,.06,3.62,.04);box(g,1.54,.22,1.98,m.linen,0,.32,3.62,.08);box(g,1.6,.1,1.25,m.cloth,0,.49,4.05,.05);box(g,.66,.13,.38,m.white,-.38,.53,2.86,.06);box(g,.66,.13,.38,m.white,.38,.53,2.86,.06);box(g,1.7,.95,.07,m.wood,0,0,2.52,.03)});
+item(9.65,.35,g=>{box(g,.45,.45,.4,m.wood,0,0,2.75,.02);cyl(g,.02,.28,m.chrome,0,.45,2.75);cyl(g,.17,.2,m.sun,0,.7,2.75,.11)});
+item(10.75,.35,g=>{cyl(g,.16,.3,m.pot,0,0,2.95,.2);for(let i=0;i<9;i++){const l=add(g,new T.SphereGeometry(.17,12,8),m.leaf,Math.cos(i*2.4)*.16,.55+i*.075,2.95+Math.sin(i*2.4)*.16);l.scale.set(.6,1.5,.6);l.rotation.z=Math.cos(i*2.4)*-.5}});
+item(12.35,.9,g=>{box(g,1.4,.05,.62,m.wood,0,.7,2.82);for(const x of[-.62,.62])box(g,.05,.7,.5,m.dark,x,0,2.82);box(g,.62,.38,.03,m.dark,0,.86,2.68,.01);box(g,.46,.06,.46,m.cloth,0,.45,3.5,.02);box(g,.46,.5,.06,m.cloth,0,.52,3.72,.02);cyl(g,.03,.45,m.chrome,0,0,3.5);cyl(g,.24,.03,m.dark,0,0,3.5)});
+{const g=W;box(g,2.4,.4,.85,m.cloth,5,0,.65,.08);box(g,2.4,.45,.22,m.cloth,5,.36,.25,.08);box(g,1.5,.05,.8,m.wood,9.5,.7,1.1);for(const x of[8.9,10.1])box(g,.06,.7,.06,m.dark,x,0,1.1)}
+// ---- the bathroom, one group that slides
+const bath=new T.Group();W.add(bath);{const g=bath,f=floor(g,BW,Z1-Z0,'#fff',BW/2,(Z0+Z1)/2,.02);f.material.map=tile('#bfe9f2','#ffffff',4);f.material.map.repeat.set(2,2.8);
+const tw=M('#fff');tw.map=tile('#e6f7fb','#b9dfe9',6);tw.map.repeat.set(2,2);box(g,BW,H,.1,tw,BW/2,0,Z0+.012);box(g,.1,H,Z1-Z0,m.wall,.05,0,(Z0+Z1)/2);box(g,.1,H,Z1-Z0,m.wall,BW-.05,0,(Z0+Z1)/2);for(const x of[.05,BW-.05])box(g,.104,.03,Z1-Z0,m.cap,x,H,(Z0+Z1)/2);
+const pr=[[.0,.0],[.13,0],[.15,.05],[.14,.16],[.165,.28],[.21,.38],[.2,.41],[.15,.4],[.1,.3],[0,.24]].map(a=>new T.Vector2(...a));const bw=add(g,new T.LatheGeometry(pr,40),m.white,.6,.03,3.16);bw.scale.z=1.32;const seat=add(g,new T.TorusGeometry(.178,.03,12,40),m.white,.6,.45,3.16);seat.rotation.x=Math.PI/2;seat.scale.set(1,1.32,.7);const lid=add(g,new T.CylinderGeometry(.2,.2,.03,40),m.white,.6,.71,2.86);lid.rotation.x=Math.PI/2-.12;lid.scale.z=1.28;box(g,.42,.38,.19,m.white,.6,.42,2.68,.04);box(g,.3,.42,.3,m.white,.6,.03,2.8,.05);cyl(g,.035,.012,m.chrome,.6,.8,2.68);
+box(g,.86,.05,.48,m.wood,1.55,.78,2.73,.01);const bs=add(g,new T.LatheGeometry([[0,.0],[.13,.0],[.2,.11],[.205,.13],[.185,.13],[.12,.03],[0,.025]].map(a=>new T.Vector2(...a)),40),m.white,1.55,.83,2.74);bs.scale.z=.85;for(const x of[1.16,1.94])box(g,.035,.78,.035,m.dark,x,0,2.93);cyl(g,.014,.24,m.chrome,1.55,.83,2.54);box(g,.024,.024,.15,m.chrome,1.55,1.06,2.6);const mir=add(g,new T.CylinderGeometry(.33,.33,.02,48),M('#dcecff',{metalness:.9,roughness:.08}),1.55,1.62,2.68);mir.rotation.x=Math.PI/2;
+const gl=new T.MeshPhysicalMaterial({color:'#dff4ff',transparent:true,opacity:.22,roughness:.05});const gp=box(g,.9,2,.015,gl,2.07,.05,4.32);gp.castShadow=false;gp.renderOrder=4;box(g,.92,.03,1.2,m.white,2.06,.03,4.95,.01);cyl(g,.05,.008,m.chrome,2.06,.062,4.9);cyl(g,.012,1.0,m.chrome,2.47,1.1,4.9);const ros=cyl(g,.11,.025,m.chrome,2.2,2.02,4.9);const arm=cyl(g,.011,.3,m.chrome,2.34,1.93,4.9);arm.rotation.z=Math.PI/2;cyl(g,.03,.05,m.chrome,2.47,1.08,4.9);
+box(g,.5,.03,.03,m.chrome,.25,1.25,4.6);box(g,.03,.6,.38,m.sun,.13,.7,4.6,.01);box(g,.62,.035,.42,m.sun,1.1,.05,3.65,.015)}
+const hit=new T.Mesh(new T.BoxGeometry(BW,H,Z1-Z0),new T.MeshBasicMaterial({visible:false}));hit.position.set(BW/2,H/2,(Z0+Z1)/2);bath.add(hit);
+// hot water tank and the outside
+cyl(W,.3,1.55,m.white,-.55,-.02,3.2);cyl(W,.31,.05,m.dark,-.55,1.5,3.2);box(W,.8,.06,.8,m.cap,-.55,-.08,3.2);
+// red earth, cut open like an aquarium
+const EX0=-3.6,EX1=15.4,EZ1=6.9,EZ0=-.9,EB=-2.05;{const c=document.createElement('canvas');c.width=512;c.height=256;const g=c.getContext('2d');const gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#c8663a');gr.addColorStop(.35,'#b4502c');gr.addColorStop(1,'#7e331c');g.fillStyle=gr;g.fillRect(0,0,512,256);let r=7;const rn=()=>(r=(r*16807)%2147483647)/2147483647;for(let i=0;i<420;i++){g.globalAlpha=.10+.16*rn();g.fillStyle=rn()>.5?'#e58f62':'#5f2412';g.beginPath();g.ellipse(rn()*512,rn()*256,1+rn()*5,1+rn()*2.5,0,0,7);g.fill()}const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;
+const em=c=>new T.MeshStandardMaterial({map:t,color:c,roughness:1,side:T.BackSide}),e=new T.Mesh(new T.BoxGeometry(EX1-EX0,-EB-.1,EZ1-EZ0),['#fff','#fff','#fff','#8f7a78','#fff','#fff'].map(em));{const ed=new T.LineSegments(new T.EdgesGeometry(e.geometry),new T.LineBasicMaterial({color:'#ffb593'}));e.add(ed)}e.position.set((EX0+EX1)/2,(EB-.1)/2,(EZ0+EZ1)/2);W.add(e);
+const sh=new T.Shape([[EX0,EZ0],[EX1,EZ0],[EX1,EZ1],[EX0,EZ1]].map(a=>new T.Vector2(...a)));sh.holes.push(new T.Path([[-.15,-.15],[-.15,Z1+.15],[LX+.15,Z1+.15],[LX+.15,-.15]].map(a=>new T.Vector2(...a))));const lawn=new T.Mesh(new T.ExtrudeGeometry(sh,{depth:.07,bevelEnabled:false}),new T.MeshStandardMaterial({color:'#5fae54',roughness:1,transparent:true}));lawn.rotation.x=Math.PI/2;lawn.position.y=-.08;lawn.receiveShadow=true;lawn.renderOrder=3;W.add(lawn);floors.push(lawn);lawn.userData.min=.72}
+// the closed house, for the opening of the film: roof and front wall
+const roof=new T.Group(),front=new T.Group();W.add(roof,front);{const y=2.66,o=.5,r=1.75,p=[[-o,y,-o],[LX+o,y,-o],[LX+o,y,Z1+o],[-o,y,Z1+o],[3,y+r,Z1/2],[LX-3,y+r,Z1/2]],f=[[3,2,5],[3,5,4],[1,0,4],[1,4,5],[0,3,4],[2,1,5]],g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(f.flatMap(t=>t.flatMap(i=>p[i])),3));g.computeVertexNormals();
+const c=document.createElement('canvas');c.width=c.height=8;const uv=[];const q=g.attributes.position;for(let i=0;i<q.count;i++)uv.push(q.getX(i),q.getY(i)*1.6);g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));const tm=tile('#d8532f','#b5401f',4);tm.repeat.set(1,1);const rm=new T.MeshStandardMaterial({map:tm,roughness:.8,side:T.DoubleSide,transparent:true});const me=new T.Mesh(g,rm);me.castShadow=true;roof.add(me);box(roof,LX+1.04,.16,.06,m.white,LX/2,y-.1,Z1+o);
+const bm=M('#fff',{transparent:true});bm.map=tile('#e9e2d6','#cfc4b2',6);bm.map.repeat.set(7,1.6);box(front,LX+.2,H+.02,.14,bm,LX/2,0,Z1+.02);const gm=M('#2b54b8',{roughness:.1,metalness:.3});for(const[x,w,h,y0]of[[2,1.9,1.05,1.05],[5.5,.8,.6,1.55],[8.3,1.8,1.25,.9],[11.8,1.8,1.25,.9]]){box(front,w+.14,h+.14,.05,m.white,x,y0-.07,Z1+.1);box(front,w,h,.05,gm,x,y0,Z1+.12);box(front,.05,h,.06,m.white,x,y0,Z1+.13)}}
+// ---- pipes. A pipe is a line with rounded corners, re-laid whenever the bathroom moves
+const RAD=12,SEG=14,COR=7,pipes=[];
+const shellM=c=>new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.FrontSide,uniforms:{c:{value:new T.Color(c)},r:{value:.06},a:{value:1}},vertexShader:'attribute vec3 off;uniform float r;varying vec3 n,v;void main(){vec4 p=modelViewMatrix*vec4(position+off*r,1.);n=normalize(normalMatrix*off);v=normalize(-p.xyz);gl_Position=projectionMatrix*p;}',fragmentShader:'uniform vec3 c;uniform float a;varying vec3 n,v;void main(){float f=pow(1.-abs(dot(normalize(n),normalize(v))),1.6);float h=pow(max(dot(normalize(n),normalize(vec3(-.35,.8,.5))),0.),18.);gl_FragColor=vec4(mix(c,vec3(1.),h),a*(.30+.65*f+h*.6));\n#include <colorspace_fragment>\n}'});
+const waterM=()=>new T.ShaderMaterial({side:T.DoubleSide,uniforms:{c:{value:new T.Color('#ffc61a')},r:{value:.05},len:{value:1},d0:{value:0},base:{value:-1},P:{value:[0,0,0,0].map(()=>new T.Vector3(0,0,1))},t:{value:0},ts:{value:-1},ty:{value:0}},
+vertexShader:`attribute vec3 off,tan;attribute float s;uniform float r,len,d0,base,ts;uniform vec3 P[4];varying float d,k,tr,wy;varying vec3 n,v;
+void main(){d=d0+len-s;float l=base;for(int i=0;i<4;i++){float q=(d-P[i].x)/P[i].z;float g=q<0.?exp(-q*q*9.):exp(-q*q*.8);l=max(l,mix(-1.,.75,P[i].y*g));}
+k=clamp((l+1.)*.5,0.,1.);tr=step(s,ts);float up=abs(tan.y);vec3 o=off*r;vec3 h=o;h.y=min(h.y,l*r);vec3 w=o*sqrt(k);vec3 f=mix(h,w,smoothstep(.45,.9,up));if(tr>.5&&k<.25)f=o;vec3 p=position+f;wy=p.y;n=normalize(normalMatrix*(off.y>l&&up<.5?vec3(0.,1.,0.):off));vec4 q=modelViewMatrix*vec4(p,1.);v=normalize(-q.xyz);gl_Position=projectionMatrix*q;}`,
+fragmentShader:`uniform vec3 c;uniform float t,ty;varying float d,k,tr,wy;varying vec3 n,v;void main(){bool seal=tr>.5&&k<.25;if(seal){if(wy>ty)discard;}else if(k<.03)discard;
+vec3 col=seal?vec3(.30,.72,1.):c;float w=.5+.5*sin(d*17.+t*11.)*sin(d*5.3+t*4.);if(!seal)col=mix(col,vec3(1.,.95,.7),w*.45*k);float l=.62+.45*max(dot(normalize(n),normalize(vec3(-.3,.85,.45))),0.);float f=pow(1.-abs(dot(normalize(n),normalize(v))),3.);if(seal&&!gl_FrontFacing){col=vec3(.55,.86,1.);l=1.;f=0.;}gl_FragColor=vec4(col*l+f*.2,1.);
+#include <colorspace_fragment>
+}`});
+const supM=(c)=>new T.ShaderMaterial({uniforms:{c:{value:new T.Color(c)},h:{value:new T.Color('#ff3b2a')},r:{value:.028},on:{value:0},t:{value:0},s0:{value:0},front:{value:1e6},hot:{value:c==='#ff5a45'?1:0}},vertexShader:'attribute vec3 off;attribute float s;uniform float r;varying float q;varying vec3 n,v;void main(){q=s;vec4 p=modelViewMatrix*vec4(position+off*r,1.);n=normalize(normalMatrix*off);v=normalize(-p.xyz);gl_Position=projectionMatrix*p;}',fragmentShader:`uniform vec3 c,h;uniform float on,t,s0,front,hot;varying float q;varying vec3 n,v;void main(){float s=q+s0;vec3 col=c;if(hot>.5&&front<1e5){col=mix(h,vec3(.62,.70,.86),smoothstep(front-.1,front+.1,s));}float w=smoothstep(.55,.95,sin(s*9.-t*9.)*.5+.5)*on;float l=.6+.5*max(dot(normalize(n),normalize(vec3(-.3,.85,.45))),0.);float hi=pow(max(dot(reflect(-normalize(v),normalize(n)),normalize(vec3(-.35,.8,.5))),0.),24.);gl_FragColor=vec4(mix(col,vec3(1.),w*.75)*l+hi*.5,1.);
+#include <colorspace_fragment>
+}`});
+function Pipe(np,r,o={}){const segs=np-1,N=segs*SEG+(np-2)*COR,g=new T.BufferGeometry(),n=N*(RAD+1),I=[];for(let i=0;i<N-1;i++)for(let j=0;j<RAD;j++){const a=i*(RAD+1)+j,b=a+RAD+1;I.push(a,a+1,b,b,a+1,b+1)}
+ for(const[k,c]of[['position',3],['off',3],['tan',3],['s',1]]){const b=new T.BufferAttribute(new Float32Array(n*c),c);b.setUsage(T.DynamicDrawUsage);g.setAttribute(k,b)}g.setIndex(I);
+ const p={np,N,g,r,...o,C:Array.from({length:N},()=>V()),L:new Float32Array(N),len:0,fil:o.fil||.13};
+ if(o.supply){p.shell=new T.Mesh(g,supM(o.supply));p.shell.material.uniforms.r.value=r;p.shell.castShadow=true;W.add(p.shell)}
+ else{p.water=new T.Mesh(g,waterM());p.water.material.uniforms.r.value=r*.86;p.shell=new T.Mesh(g,shellM(o.col||'#ffd968'));p.shell.material.uniforms.r.value=r;p.shell.renderOrder=6;W.add(p.water,p.shell);if(o.vent)p.water.visible=false}
+ p.shell.frustumCulled=false;if(p.water)p.water.frustumCulled=false;pipes.push(p);return p}
+const t1=V(),t2=V(),nn=V(),bb=V(),up=V();
+Pipe.lay=(p,pts)=>{const{C,L,N}=p;let k=0,prev=pts[0].clone();for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];let end=b;if(i<pts.length-2){const c=pts[i+2],l1=a.distanceTo(b),l2=b.distanceTo(c),r=Math.min(p.fil,l1*.48,l2*.48);t1.subVectors(a,b).normalize();t2.subVectors(c,b).normalize();const p1=b.clone().addScaledVector(t1,r),p2=b.clone().addScaledVector(t2,r);for(let j=0;j<SEG;j++)C[k++].lerpVectors(prev,p1,j/SEG);for(let j=0;j<COR;j++){const q=j/COR;C[k++].set(0,0,0).addScaledVector(p1,(1-q)*(1-q)).addScaledVector(b,2*q*(1-q)).addScaledVector(p2,q*q)}prev=p2}else for(let j=0;j<SEG;j++)C[k++].lerpVectors(prev,end,j/(SEG-1))}
+ L[0]=0;for(let i=1;i<N;i++)L[i]=L[i-1]+C[i].distanceTo(C[i-1]);p.len=L[N-1];
+ const P=p.g.attributes.position.array,O=p.g.attributes.off.array,TA=p.g.attributes.tan.array,SA=p.g.attributes.s.array;let q=0;t2.subVectors(C[1],C[0]).normalize();up.set(Math.abs(t2.x)>.9?0:1,0,Math.abs(t2.x)>.9?1:0);nn.copy(up).addScaledVector(t2,-up.dot(t2)).normalize();
+ for(let i=0;i<N;i++){t1.subVectors(C[Math.min(N-1,i+1)],C[Math.max(0,i-1)]);if(t1.lengthSq()<1e-10)t1.copy(t2);t1.normalize();nn.addScaledVector(t1,-nn.dot(t1)).normalize();bb.crossVectors(t1,nn);t2.copy(t1);for(let j=0;j<=RAD;j++){const a=j/RAD*Math.PI*2,c=Math.cos(a),s=Math.sin(a),e=q*3;P[e]=C[i].x;P[e+1]=C[i].y;P[e+2]=C[i].z;O[e]=nn.x*c+bb.x*s;O[e+1]=nn.y*c+bb.y*s;O[e+2]=nn.z*c+bb.z*s;TA[e]=t1.x;TA[e+1]=t1.y;TA[e+2]=t1.z;SA[q++]=L[i]}}
+ for(const k of['position','off','tan','s'])p.g.attributes[k].needsUpdate=true;if(p.water){p.water.material.uniforms.len.value=p.len}};
+const at=(p,s,out=V())=>{s=cl(s,0,p.len);let i=1;while(i<p.N-1&&p.L[i]<s)i++;return out.lerpVectors(p.C[i-1],p.C[i],cl((s-p.L[i-1])/Math.max(1e-6,p.L[i]-p.L[i-1])))};
+const D={main:Pipe(5,.15,{fil:.25}),wc:Pipe(3,.135,{fil:.24}),basin:Pipe(7,.055,{fil:.10,col:'#eaf6ff'}),shower:Pipe(6,.07,{fil:.085}),sink:Pipe(7,.06,{fil:.075}),vent:Pipe(4,.065,{vent:1,col:'#ffffff'}),sewer:Pipe(2,.24,{col:'#ffe9b0'})};
+const K='#6fd3ff',HT='#ff5a45',U={cm:Pipe(6,.034,{supply:K,fil:.1}),cshow:Pipe(3,.03,{supply:K,fil:.1}),ckit:Pipe(2,.024,{supply:K}),cwc:Pipe(3,.022,{supply:K,fil:.06}),cbas:Pipe(3,.022,{supply:K,fil:.06}),hm:Pipe(5,.034,{supply:HT,fil:.1}),hkit:Pipe(2,.024,{supply:HT}),hbas:Pipe(3,.022,{supply:HT,fil:.06})};
+// trench in the slab, level line, old pipe end, vent cap
+const trench=add(W,new T.BoxGeometry(1,.012,.5),new T.MeshBasicMaterial({color:'#ffcf33',transparent:true,opacity:.55}),0,.045,ZM,0);trench.renderOrder=5;
+const lvl=new T.Group();W.add(lvl);const dash=[];for(let i=0;i<60;i++){const o=new T.Mesh(new T.BoxGeometry(.14,.02,.02),new T.MeshBasicMaterial({color:'#fff'}));lvl.add(o);dash.push(o)}
+const gap=new T.Mesh(new T.BoxGeometry(.03,1,.03),new T.MeshBasicMaterial({color:'#ffcf33'}));lvl.add(gap);
+const cap=cyl(W,.09,.12,M('#ff3b2a'),0,0,0);const org=cyl(W,.13,.1,m.chrome,-1.05,-.1,ZM);
+const ball=(c,n,r,o={})=>{const q=new T.InstancedMesh(new T.SphereGeometry(r,12,9),new T.MeshStandardMaterial({color:c,roughness:.6,...o}),n);q.frustumCulled=false;W.add(q);return q};
+const lumps=ball('#fffaf0',24,.065),air=ball('#ffffff',26,.028,{transparent:true,opacity:.9}),smell=ball('#b7e34a',40,.10),drops=ball('#8fd8ff',90,.013);smell.renderOrder=7;smell.castShadow=false;smell.material=new T.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:'varying vec3 n,v;void main(){vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-p.xyz);gl_Position=projectionMatrix*p;}',fragmentShader:'varying vec3 n,v;void main(){float f=max(dot(normalize(n),normalize(v)),0.);gl_FragColor=vec4(.62,.86,.12,pow(f,2.2)*.55);\n#include <colorspace_fragment>\n}'});
+const m4=new T.Matrix4(),hide=(q,i)=>q.setMatrixAt(i,m4.makeScale(0,0,0)),put=(q,i,p,s=1)=>q.setMatrixAt(i,m4.makeScale(s,s,s).setPosition(p));
+// ---- state
+const st={u:0,grade:1/60,flat:0,vent:1,seal:1,shower:0,hot:0,flow:0,xray:.9,open:1,t:0,lvl:0,labels:1};let laid='',mainD={},pulses=[],lps=[];
+const LPM=.177;
+function lay(){const key=st.u.toFixed(5)+st.grade.toFixed(6);if(key===laid)return;laid=key;const bx=mix(A,B,st.u),G=st.grade,X=x=>x+1.05;bath.position.x=bx;
+ const xs=bx+2.06,xw=bx+.6,xb=bx+1.55,xv=bx+2.42,y=x=>YO+G*(X(x)),e=.02;
+ Pipe.lay(D.main,[V(xs,y(xs),ZM),V(-2.2,YO-G*1.15,ZM),V(-2.75,YO-.05,ZM),V(-2.75,-1.62,ZM),V(-2.75,-1.66,ZM-.02)]);
+ const ml=D.main.len,sx=x=>ml-(xs-x);mainD={xw:sx(xw),xb:sx(xb+.21),xs:ml-.02,xk:sx(2.2)};
+ Pipe.lay(D.wc,[V(xw,.2,2.95),V(xw,y(xw)+G*1.45+e,2.95),V(xw,y(xw)+e,ZM)]);
+ Pipe.lay(D.basin,[V(xb,.84,2.76),V(xb,.32,2.76),V(xb+.21,.32,2.76),V(xb+.21,.56,2.76),V(xb+.21,.56,2.47),V(xb+.21,y(xb+.21)+G*2+e,2.47),V(xb+.21,y(xb+.21)+e,ZM)]);
+ Pipe.lay(D.shower,[V(xs,.05,4.9),V(xs,-.42,4.9),V(xs,-.42,4.72),V(xs,-.24,4.72),V(xs,-.24,4.55),V(xs,y(xs),4.5)]);
+ Pipe.lay(D.sink,[V(2.2,.9,2.8),V(2.2,.36,2.8),V(2.2,.36,2.62),V(2.2,.58,2.62),V(2.2,.58,2.46),V(2.2,y(2.2)+G*2+e,2.46),V(2.2,y(2.2)+e,ZM)]);
+ Pipe.lay(D.vent,[V(xs,y(xs)+.01,ZM),V(xv,y(xv)+.02,ZM),V(xv,y(xv)+.06,2.46),V(xv,4.75,2.46)]);
+ Pipe.lay(D.sewer,[V(-2.75,-1.8,EZ0+.02),V(-2.75,-1.8,EZ1-.02)]);
+ const yc=2.82,zc=2.46,zh=2.6,xm=bx+2.52;
+ Pipe.lay(U.cm,[V(-3.3,-.5,6.4),V(-.22,-.5,6.4),V(-.22,-.5,zc),V(-.22,yc,zc),V(xm,yc,zc),V(xm,yc,4.86)]);Pipe.lay(U.cshow,[V(xm,yc,4.8),V(xm,yc,4.95),V(xm,1.15,4.95)]);
+ Pipe.lay(U.hm,[V(-.55,1.5,3.2),V(-.55,yc,3.2),V(-.55,yc,zh),V(xm-.09,yc,zh),V(xm-.09,yc,4.8)]);
+ Pipe.lay(U.ckit,[V(2.26,yc,zc),V(2.26,.95,zc)]);Pipe.lay(U.hkit,[V(2.12,yc,zh),V(2.12,.95,zh-.08)]);
+ Pipe.lay(U.cwc,[V(bx+.86,yc,zc),V(bx+.86,.5,zc+.08),V(bx+.78,.5,zc+.16)]);Pipe.lay(U.cbas,[V(xb+.1,yc,zc),V(xb+.1,1.02,zc+.06),V(xb+.03,1.0,zc+.1)]);Pipe.lay(U.hbas,[V(xb-.1,yc,zh),V(xb-.1,1.02,zc+.08),V(xb-.03,1.0,zc+.1)]);
+ for(const[k,d]of[['main',0],['wc',mainD.xw],['basin',mainD.xb],['shower',mainD.xs],['sink',mainD.xk]])D[k].water.material.uniforms.d0.value=d;
+ D.basin.water.material.uniforms.ts.value=.93;D.shower.water.material.uniforms.ts.value=.84;D.sink.water.material.uniforms.ts.value=1.1;D.sink.water.material.uniforms.ty.value=.58;
+ cap.position.set(xv,4.8,2.46);
+ for(const i of items){const a=i.x-i.hw-BW-.35,b=i.x+i.hw-BW+.35,h=cl((bx-a)/(b-a));i.g.position.x=h<.5?i.x:i.x-BW;const s=Math.max(ss(.24,0,h),ss(.76,1,h));i.g.visible=s>.01;i.g.scale.setScalar(Math.max(.01,s))}
+ const L=bx-A;trench.visible=L>.03;trench.scale.x=Math.max(.01,L);trench.position.x=A+2.06+L/2;
+ const run=X(xw)+1.45,drop=run/60;stat={L,drop,hot:(U.hm.len+1)*LPM};
+ const y0=y(xs)-.0,x0=-1.05;dash.forEach((o,i)=>{const x=xs-i*.26;o.visible=x>x0;o.position.set(x,y0,ZM+.16)});gap.position.set(x0,(y0+YO)/2,ZM+.16);gap.scale.y=Math.max(.001,y0-YO);
+ if(!FILM){$('n1').textContent=L.toFixed(1)+' m';$('n2').textContent=Math.round(drop*100)+' cm';$('n3').textContent=stat.hot.toFixed(1)+' L';$('n4').textContent=Math.round(stat.hot/9*60)+' s'}}
+let stat={};
+const flush=()=>{const d=mainD.xw+D.wc.len;pulses.push({d,d0:d,src:'wc',a:1});if(pulses.length>4)pulses.shift();lps.push({p:pulses.at(-1),k:0});if(lps.length>4)lps.shift();st.sip=1.6;st.air=2.6};
+const vel=q=>st.flat>.5&&q.d<mainD.xw?2.6*Math.max(0,1-(mainD.xw-q.d)/4.2):2.6;
+const tmp=V(),rnd=i=>{const x=Math.sin(i*127.1)*43758.5453;return x-Math.floor(x)};
+function step(dt){st.t+=dt;st.grade+=((st.flat?0:1/60)-st.grade)*Math.min(1,dt*4);if(Math.abs(st.grade-(st.flat?0:1/60))<1e-5)st.grade=st.flat?0:1/60;lay();
+ for(const q of pulses){q.d-=vel(q)*dt;if(st.flat>.5&&vel(q)<.25)q.a=Math.max(.55,q.a-dt*.25)}pulses=pulses.filter(q=>q.d>-1.5);lps=lps.filter(l=>pulses.includes(l.p));
+ st.air=Math.max(0,(st.air||0)-dt);st.sip=Math.max(0,(st.sip||0)-dt);if(!FILM)st.xray+=((goal==='trap'?.12:.85)-st.xray)*Math.min(1,dt*3);if(!st.vent&&st.sip>0)st.seal=Math.max(0,st.seal-dt*.8);if(st.vent)st.seal=Math.min(1,st.seal+dt*.7);
+ st.flow+=((st.shower?1:0)-st.flow)*Math.min(1,dt*3);if(st.shower)st.hot+=dt*(FILM?st.hs||3:2.4);
+ for(const k of['main','wc','basin','shower','sink']){const w=D[k].water.material.uniforms,P=w.P.value;w.t.value=st.t;for(let i=0;i<4;i++){const q=pulses[i],ok=q&&(k==='main'||q.src===k);P[i].set(ok?q.d:-99,ok?q.a:0,.62)}w.base.value=(k==='main'||k==='shower')?-1+.62*st.flow:-1}
+ const ty=mix(.33,.555,st.seal),ts=mix(-.44,-.24,st.seal);D.basin.water.material.uniforms.ty.value=ty;D.shower.water.material.uniforms.ty.value=ts;
+ for(const p of Object.values(U)){const u=p.shell.material.uniforms;u.t.value=st.t}
+ for(const k of['cm','cshow','hm'])U[k].shell.material.uniforms.on.value=st.flow*(k==='hm'?1:.6);U.hm.shell.material.uniforms.front.value=st.flow>.02||st.shower?st.hot:1e6;
+ // paper and friends ride the wave
+ let i=0;for(const l of lps){for(let j=0;j<6;j++){const d=l.p.d+.12+j*.13*(1+.4*rnd(j)),M0=mainD.xw,p=d>M0?at(D.wc,D.wc.len-(d-M0),tmp):at(D.main,D.main.len-d,tmp);if(d<.05||d>l.p.d0-.1)hide(lumps,i++);else{p.y-=.02;p.z+=(rnd(j+9)-.5)*.11;put(lumps,i++,p,.7+.5*rnd(j+3))}}}while(i<24)hide(lumps,i++);lumps.instanceMatrix.needsUpdate=true;
+ for(i=0;i<26;i++){const f=(i/26+st.t*.55)%1,a=st.vent?cl(st.air*1.5)*ss(0,.08,f):0;if(a<.02)hide(air,i);else{at(D.vent,D.vent.len*(1-f)+.0,tmp);if(f<.05)tmp.y+=.5*(1-f/.05);put(air,i,tmp,a)}}air.instanceMatrix.needsUpdate=true;
+ const bad=1-st.seal,bx=bath.position.x;for(i=0;i<40;i++){const f=(rnd(i)+st.t*.28)%1,sh=i%3===0,x=sh?bx+2.06:bx+1.55,z=sh?4.9:2.74,y=sh?.1:.95;if(bad<.75)hide(smell,i);else{tmp.set(x+Math.sin(f*7+i)*.22*f+(rnd(i+5)-.5)*.5*f,y+f*1.35,z+.1+Math.cos(f*6+i)*.16*f+f*.35);put(smell,i,tmp,(bad-.75)*4*(.4+1.7*f)*(1-ss(.7,1,f)))}}smell.instanceMatrix.needsUpdate=true;
+ for(i=0;i<90;i++){const f=(rnd(i)+st.t*1.7)%1;if(st.flow<.1)hide(drops,i);else{const a=rnd(i+50)*6.28,r=Math.sqrt(rnd(i+90))*.1;tmp.set(bx+2.2+Math.cos(a)*r*(1+f*.9),2-f*1.93,4.9+Math.sin(a)*r*(1+f*.9));put(drops,i,tmp,st.flow)}}drops.instanceMatrix.needsUpdate=true;const wh=FILM?1e9:U.hm.len;drops.material.color.set(st.hot>U.hm.len?'#ff9c86':'#8fd8ff');
+ cap.visible=!st.vent;for(const f of floors)f.material.opacity=mix(1,f.userData.min??.36,st.xray);for(const f of floors)f.material.depthWrite=st.xray<.05;slab.material.opacity=mix(.96,.16,st.xray);slab.material.depthWrite=st.xray<.05;trench.material.opacity=.6*st.xray*(st.tr??1);
+ lvl.visible=st.lvl>.02;dash.forEach((o,i)=>o.scale.setScalar(cl(st.lvl*60-i)));gap.scale.x=gap.scale.z=st.lvl>.95?1:.001;
+ roof.position.y=(1-Math.pow(1-st.open,2))*6;roof.visible=st.open<.72;roof.traverse(o=>{if(o.material?.map)o.material.opacity=1-ss(.15,.72,st.open);else if(o.isMesh)o.visible=st.open<.4});front.scale.y=Math.max(.001,1-ss(0,.8,st.open));front.visible=st.open<.8}
+// ---- camera: a target, two angles, and how much must fit across and up
+const VW={house:{x:.1,y:.72,z:0,az:-.30,el:.30,w:20.5,h:7.6},tall:{x:-.2,y:.3,z:0,az:-.50,el:.52,w:18.8,h:7},under:{x:.2,y:-.1,z:1.2,az:-.12,el:.07,w:18.5,h:5}};const trapView=()=>({x:bath.position.x+1.5-7,y:.62,z:-.24,az:-.16,el:.10,w:1.35,h:1.5});
+let cv={...(innerWidth<620?VW.tall:VW.house)},goal='house',spin=0,tilt=0;
+const TOP=FILM?276:0;function look(v){const w=stage.clientWidth,h=stage.clientHeight-TOP;if(R._w!==w||R._h!==h){R._w=w;R._h=h;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}const vt=Math.tan(cam.fov*Math.PI/360),d=Math.max(v.w/2/(vt*cam.aspect),v.h/2/vt),az=v.az,el=v.el;cam.position.set(v.x+Math.sin(az)*Math.cos(el)*d,v.y+Math.sin(el)*d,v.z+Math.cos(az)*Math.cos(el)*d);cam.lookAt(v.x,v.y,v.z)}
+const tags=[['The vent lets air in',()=>V(bath.position.x+2.42,4.5,2.46),'house'],['Hot and cold water',()=>V(7.6,2.82,2.5),'house'],['The drain, falling all the way',()=>V(mix(3.4,8.6,st.u),YO+.1,ZM),'house'],['To the sewer',()=>V(-2.75,-1.75,EZ1),'house'],['This water blocks the smell',()=>V(bath.position.x+1.66,.27,2.76),'trap']].map(([t,f,g])=>{const e=document.createElement('div');e.className='tag';e.textContent=t;stage.append(e);return{e,f,g,on:1}});
+function label(){const w0=stage.clientWidth;for(const q of tags){const p=q.f().add(W.position).project(cam),x=(p.x*.5+.5)*stage.clientWidth,y=(-p.y*.5+.5)*(stage.clientHeight-TOP)+TOP,w=q.e.offsetWidth,on=FILM?q.on===2:q.g===goal&&!(q===tags[1]&&w0<620);q.e.style.opacity=on&&p.z<1?1:0;q.e.style.transform=`translate(${cl(x-w/2,8,stage.clientWidth-w-8)}px,${cl(y+14,TOP+(FILM?14:4),stage.clientHeight-30)}px)`}}
+// ---- the page
+const say=t=>$('say').textContent=t;$('wait').remove();
+if(!FILM){let auto=0,from=0,to=1,drag=null,seen=1;const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ const tell=()=>say(st.u>.02?`The bathroom is ${(st.u*(B-A)).toFixed(1)} m further from the kitchen. The yellow strip is concrete you’d cut to lay the longer drain.`:'The bathroom shares a wall with the kitchen. That keeps every pipe short.');
+ const setU=u=>{st.u=cl(u);$('slide').value=st.u};
+ $('slide').addEventListener('input',e=>{auto=0;st.u=+e.target.value;tell()});
+ $('bmove').onclick=()=>{goal='house';from=st.u;to=st.u>.5?0:1;if(calm){setU(to);tell()}else auto=.0001;$('bmove').textContent=to?'Move it back':'Move it for me';setView()};
+ $('bflush').onclick=()=>{flush();say(st.flat?'With no slope, the waste slows down and gets left behind in the pipe.':st.vent?'Down it goes, with nothing pushing it but gravity. The white dots are air rushing in through the vent.':'No air can get in, so the flush sucks the water out of the bend. Look at the water trap.')};
+ $('bhot').onclick=()=>{st.shower=st.shower?0:1;st.hot=0;$('bhot').textContent=st.shower?'Turn the shower off':'Run a hot shower';say(st.shower?`Watch the red creep along the ceiling. All the grey water in front of it, about ${stat.hot.toFixed(1)} litres, comes out cold first. Sped up here.`:'The hot water left in the pipe now goes cold again.')};
+ $('bflat').onclick=e=>{st.flat=st.flat?0:1;e.target.setAttribute('aria-pressed',!!st.flat);if(st.flat){flush();say('The drain is now dead level. Watch the flush run out of push before it reaches the sewer.')}else say('Slope restored. Everything runs again.')};
+ $('bvent').onclick=e=>{st.vent=st.vent?0:1;e.target.setAttribute('aria-pressed',!st.vent);if(!st.vent){flush();goal='trap';setView();say('With the vent blocked, a flush can pull the water out of the bend under the basin. Then the sewer smell walks straight in.')}else say('Air can get in again, and the bend is refilled.')};
+ const setView=()=>{spin=tilt=0;stage.classList.toggle('near',goal==='trap');$('bview').textContent=goal==='trap'?'Back to the whole house':'Look at the water trap'};$('bview').onclick=()=>{goal=goal==='trap'?'house':'trap';setView();if(goal==='trap')say('The blue water never leaves this bend. Water can pass through it, but smells can’t.')};
+ const ray=new T.Raycaster();stage.addEventListener('pointerdown',e=>{const r=stage.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),cam);const on=goal!=='trap'&&ray.intersectObject(hit).length;drag={x:e.clientX,y:e.clientY,on,u:st.u,s:spin,t:tilt};if(on)auto=0;stage.setPointerCapture(e.pointerId)});
+ stage.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(drag.on){setU(drag.u+dx/stage.clientWidth*cv.w/(B-A)*Math.max(1,(cam.aspect*cv.h)/cv.w));tell()}else{spin=cl(drag.s-dx*.005,-1.1,1.1);tilt=cl(drag.t+dy*.004,-.25,.8)}});for(const k of['pointerup','pointercancel'])stage.addEventListener(k,()=>drag=null);
+ new IntersectionObserver(e=>seen=e[0].isIntersecting).observe(stage);let last=0;
+ R.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;if(!seen)return;if(auto){auto+=dt/5;const k=ss(0,1,auto);setU(mix(from,to,k));if(auto>=1){auto=0;setU(to);flush();tell()}}
+  step(dt);const g=goal==='trap'?trapView():stage.clientWidth<620?VW.tall:VW.house,k=1-Math.exp(-dt*3.2);for(const q in g)cv[q]+=((g[q]+(q==='az'?spin:q==='el'?tilt:0))-cv[q])*k;look(cv);R.render(S,cam);label()});tell()}
+// ---- the film, 46 seconds, drawn frame by frame
+else{const C=[[0,{x:-.3,y:.9,z:0,az:-.92,el:.30,w:18.6,h:8}],[2.6,{x:-.3,y:.9,z:0,az:-.80,el:.32,w:17.4,h:8}],[5,{x:-3.0,y:.9,z:1,az:-.30,el:.42,w:7.6,h:4}],[7.2,{x:-2.8,y:.8,z:1,az:-.22,el:.38,w:7.2,h:4}],[8.8,{x:-2.4,y:-.35,z:1.4,az:-.62,el:.07,w:4.6,h:4}],[12,{x:-6.6,y:-.45,z:1.4,az:-.80,el:.05,w:4.4,h:4}],[14,{x:-1.6,y:-.1,z:.9,az:-.62,el:.30,w:8.6,h:4}],[20,{x:4.0,y:-.1,z:.9,az:-.58,el:.28,w:8.6,h:4}],[21.6,{x:4.4,y:-.6,z:1.4,az:-.80,el:.05,w:4.8,h:4}],[28.4,{x:-6.6,y:-1.0,z:1.4,az:-.86,el:.05,w:5,h:4}],[29.6,{x:4.0,y:-.3,z:1.4,az:-.66,el:.05,w:4.8,h:4}],[35,{x:1.6,y:-.35,z:1.4,az:-.60,el:.06,w:4.6,h:4}],[35.01,{x:5.80,y:.58,z:-.24,az:-.20,el:.10,w:1.25,h:1}],[44.2,{x:5.78,y:.78,z:-.24,az:-.08,el:.10,w:1.5,h:1}],[44.21,{x:-.3,y:.6,z:0,az:-.80,el:.34,w:17.6,h:8}],[49,{x:-.3,y:.6,z:0,az:-.66,el:.32,w:17.2,h:8}]];
+ const CAP=[[.3,3.1,'“Can we just move the bathroom?”'],[4.2,7.2,'Right now it shares a wall with the kitchen.'],[7.6,12,'Look under the floor. The toilet has no pump.'],[12.6,20.4,'Move it 7 metres and every pipe has to follow.'],[21,28.6,'Gravity does it all. The pipe drops 1 mm for every 60 mm.'],[29.2,34.8,'Lay it flat, and everything stops halfway.'],[35.1,39.4,'And this bit of water is what keeps the sewer smell out.'],[39.6,43.8,'Block the air pipe on the roof, and one flush can suck it dry.'],[44.4,49,'So no. It’s never “just” moving the bathroom.']];
+ const ev=[[8.4,()=>flush()],[10.2,()=>flush()],[21.6,()=>flush()],[22.5,()=>flush()],[29.2,()=>{pulses=[];st.flat=1}],[30,()=>flush()],[30.9,()=>flush()],[34.9,()=>{st.flat=0;pulses=[]}],[37,()=>{flush()}],[40.2,()=>{st.vent=0;flush();st.sip=2}],[44.2,()=>{st.vent=1;st.seal=1;pulses=[];flush()}],[46.8,()=>flush()]];
+ let ft=0,ei=0;const FPS=30;window.film={dur:49,to(t,draw=true){const n=Math.round(t*FPS);while(Math.round(ft*FPS)<n){ft+=1/FPS;while(ei<ev.length&&ev[ei][0]<=ft)ev[ei++][1]();
+   st.open=ss(2.3,4.6,ft);st.xray=ss(7,8.8,ft)*.92*(1-.88*(ss(34.99,35,ft)-ss(44.19,44.2,ft)));st.u=ss(13.2,20,ft);st.lvl=ss(22,26,ft)*(1-ss(28.8,29.2,ft));st.tr=1-ss(28,29,ft)*0;step(1/FPS)}
+  if(!draw)return;let i=0;while(i<C.length-2&&C[i+1][0]<=t)i++;const k=ss(C[i][0],C[i+1][0],t),v={};for(const q in C[i][1])v[q]=mix(C[i][1][q],C[i+1][1][q],k);look(v);
+  const c=CAP.find(c=>t>=c[0]&&t<c[1]);$('cap').textContent=c?c[2]:'';$('cap').style.opacity=c?Math.min(ss(c[0],c[0]+.25,t),1-ss(c[1]-.2,c[1],t)):0;
+  let h='',a=0;if(t>13&&t<20.6){a=Math.min(ss(13,13.4,t),1-ss(20.3,20.6,t));h=`${stat.L.toFixed(1)} m<small>of concrete to cut open</small>`}if(t>22&&t<28.6){a=Math.min(ss(22,22.5,t),1-ss(28.3,28.6,t));h=`${Math.round(stat.drop*100*ss(22,26.5,t))} cm<small>lower by the time it leaves the house</small>`}$('num').innerHTML=h;$('num').style.opacity=a;
+  tags.forEach((q,i)=>q.on=(i===4&&t>36.4&&t<39.6)||(i===0&&t>16&&t<19.6)?2:1);R.render(S,cam);label()}};lay()}
+look(FILM?{x:0,y:1.1,z:0,az:-.62,el:.3,w:15,h:8}:cv);window.dbg={st,step,look,VW,trapView,flush,set:g=>{goal=g;cv={...(g==='trap'?trapView():VW[g])}},R,S,cam,label};window.ready=true;
+</script></body></html>
